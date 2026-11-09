@@ -18,6 +18,33 @@
             transform: translateY(-4px);
             box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
         }
+
+        /* Badge lokasi: batasi 2 baris + ellipsis agar card tetap rata */
+        .board-lokasi {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: normal;
+            word-break: break-word;
+            line-height: 1.35;
+            max-height: calc(1.35em * 2);
+            max-width: 100%;
+        }
+
+        /* Nama board juga dibatasi 2 baris */
+        .board-nama {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            word-break: break-word;
+            line-height: 1.35;
+            max-height: calc(1.35em * 2);
+            min-height: calc(1.35em * 1);
+        }
     </style>
 @endsection
 
@@ -112,13 +139,13 @@
 
                                     </div>
 
-                                    <div class="card-body text-center">
+                                    <div class="card-body text-center d-flex flex-column">
 
-                                        <span class="badge bg-info mb-2">
+                                        <span class="badge bg-info mb-2 board-lokasi" title="{{ $d->lokasi->nama ?? '-' }}">
                                             {{ $d->lokasi->nama ?? '-' }}
                                         </span>
 
-                                        <h6 class="mb-1">
+                                        <h6 class="mb-1 board-nama" title="{{ $d->name }}">
                                             {{ $d->name }}
                                         </h6>
 

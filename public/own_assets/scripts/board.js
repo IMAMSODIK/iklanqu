@@ -389,13 +389,13 @@ $("#store").on("click", function () {
 
                 </div>
 
-                <div class="card-body text-center">
+                <div class="card-body text-center d-flex flex-column">
 
-                    <span class="badge bg-info mb-2">
+                    <span class="badge bg-info mb-2 board-lokasi" title="${board.lokasi?.nama ?? '-'}">
                         ${board.lokasi?.nama ?? '-'}
                     </span>
 
-                    <h6 class="mb-1">
+                    <h6 class="mb-1 board-nama" title="${board.name}">
                         ${board.name}
                     </h6>
 
@@ -498,9 +498,11 @@ $("#update-board").click(function () {
                 let card = $(`.detail-board[data-id="${board.id}"]`);
 
                 card.find("h6").text(board.name);
+                card.find("h6").attr("title", board.name);
                 card.find(".text-muted").text("Kode : " + board.kode);
 
                 card.find(".badge.bg-info").text(board.lokasi?.nama ?? '-');
+                card.find(".badge.bg-info").attr("title", board.lokasi?.nama ?? '-');
 
                 card.find(".badge.bg-dark").text(
                     (board.photos ? board.photos.length : 0) + " Foto"
@@ -734,13 +736,13 @@ $("#search").on('input', function () {
 
                             </div>
 
-                            <div class="card-body text-center">
+                            <div class="card-body text-center d-flex flex-column">
 
-                                <span class="badge bg-info mb-2">
+                                <span class="badge bg-info mb-2 board-lokasi" title="${lokasi}">
                                     ${lokasi}
                                 </span>
 
-                                <h6 class="mb-1">
+                                <h6 class="mb-1 board-nama" title="${board.name}">
                                     ${board.name}
                                 </h6>
 

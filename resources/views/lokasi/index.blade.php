@@ -18,6 +18,18 @@
             transform: translateY(-4px);
             box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
         }
+
+        /* Nama lokasi: batasi 2 baris + ellipsis agar card tetap rata */
+        .lokasi-nama {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            word-break: break-word;
+            line-height: 1.35;
+            max-height: calc(1.35em * 2);
+        }
     </style>
 @endsection
 
@@ -109,7 +121,7 @@
 
                                     <div class="card-body text-center">
 
-                                        <h6 class="mb-1">
+                                        <h6 class="mb-1 lokasi-nama" title="{{ $l->nama }}">
                                             {{ $l->nama }}
                                         </h6>
 
