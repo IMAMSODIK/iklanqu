@@ -141,7 +141,11 @@ class DeviceController extends Controller
 
             $board = $request->attributes->get('board');
 
-            $rows = $request->rows ?? [];
+            $payload = $request->all();
+            // Player sends {batch_id, rows:[{minute_utc, asset_id, play_count, people_count}]}
+            // Accept also legacy {rows:[...]}.
+            $batchId = $payload['batch_id'] ?? (string) \Illuminate\Support\Str::uuid();
+            $rows = $payload['rows'] ?? [];
 
             DB::beginTransaction();
 
@@ -160,57 +164,27 @@ class DeviceController extends Controller
                     continue;
                 }
 
-                // AGREGASI PER HARI
-                $tanggal = now()->format('Y-m-d');
+                $minuteUtc = $row['minute_utc'] ?? now()->toIso8601String();
 
-                // CARI DATA HARI INI
-                $impression = Impresion::where(
-                    'board_id',
-                    $board->id
-                )
-                    ->where(
-                        'kampanye_iklan_id',
-                        $campaign->id
-                    )
-                    ->whereDate(
-                        'tanggal',
-                        $tanggal
-                    )
-                    ->first();
+                Impresion::create([
 
-                // JIKA SUDAH ADA = UPDATE
-                if ($impression) {
+                    'board_id' => $board->id,
 
-                    $impression->play_count += (int) (
+                    'kampanye_iklan_id' => $campaign->id,
+
+                    'batch_id' => $batchId,
+
+                    'minute_utc' => \Carbon\Carbon::parse($minuteUtc),
+
+                    'play_count' => (int) (
                         $row['play_count'] ?? 0
-                    );
+                    ),
 
-                    $impression->people_count += (int) (
+                    'people_count' => (int) (
                         $row['people_count'] ?? 0
-                    );
+                    ),
 
-                    $impression->save();
-                } else {
-
-                    // JIKA BELUM ADA = CREATE
-                    Impresion::create([
-
-                        'board_id' => $board->id,
-
-                        'kampanye_iklan_id' => $campaign->id,
-
-                        'tanggal' => $tanggal,
-
-                        'play_count' => (int) (
-                            $row['play_count'] ?? 0
-                        ),
-
-                        'people_count' => (int) (
-                            $row['people_count'] ?? 0
-                        ),
-
-                    ]);
-                }
+                ]);
             }
 
             DB::commit();

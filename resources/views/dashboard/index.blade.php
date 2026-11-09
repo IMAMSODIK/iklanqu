@@ -465,6 +465,26 @@
             }
         }
     </style>
+
+    {{-- css spinner --}}
+    <style>
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, .3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            display: inline-block;
+            animation: spin .8s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
 </head>
 
@@ -594,6 +614,35 @@
                                     0
                                 </span>
                             </button>
+                            <div id="uploadProgressWrapper" style="display:none;margin-top:15px;">
+                                <div
+                                    style="
+        width:100%;
+        height:12px;
+        background:#e2e8f0;
+        border-radius:999px;
+        overflow:hidden;
+    ">
+                                    <div id="uploadProgressBar"
+                                        style="
+            width:0%;
+            height:100%;
+            background:linear-gradient(90deg,#2563eb,#06b6d4);
+            transition:width .2s;
+        ">
+                                    </div>
+                                </div>
+
+                                <div id="uploadProgressText"
+                                    style="
+        margin-top:8px;
+        font-size:13px;
+        color:#64748b;
+        text-align:center;
+    ">
+                                    Upload 0%
+                                </div>
+                            </div>
                         </div>
                     </form>
                 </div>
@@ -792,7 +841,6 @@
     <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
 
     <script>
-        // ---------- FILE UPLOAD HANDLER dengan preview ----------
         let selectedFile = null;
         const fileInput = document.getElementById('media_file');
         const dropZone = document.getElementById('fileDropZone');
@@ -801,15 +849,18 @@
         dropZone.addEventListener('click', () => {
             fileInput.click();
         });
+
         dropZone.addEventListener('dragover', (e) => {
             e.preventDefault();
             dropZone.style.background = '#e0f2fe';
             dropZone.style.borderColor = '#3b82f6';
         });
+
         dropZone.addEventListener('dragleave', () => {
             dropZone.style.background = '#fefce8';
             dropZone.style.borderColor = '#cbd5e1';
         });
+
         dropZone.addEventListener('drop', (e) => {
             e.preventDefault();
             dropZone.style.background = '#fefce8';
@@ -818,33 +869,48 @@
                 handleFile(files[0]);
             }
         });
+
+        // PERBAIKAN: Menggunakan e.target.files untuk menghindari bug 'this' undefined
         fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length) handleFile(e.target.files[0]);
+            if (!e.target.files || !e.target.files.length) return;
+            handleFile(e.target.files[0]);
         });
 
         function handleFile(file) {
             const allowedTypes = ['image/jpeg', 'image/png', 'video/mp4', 'video/quicktime', 'video/x-msvideo'];
+            
             if (!allowedTypes.includes(file.type)) {
                 alert("Format tidak didukung. Gunakan JPG, PNG, MP4, atau MOV");
                 return;
             }
+            
+            // Konfirmasi ukuran maks 20MB (20 * 1024 * 1024 bytes)
             if (file.size > 20 * 1024 * 1024) {
                 alert("Ukuran file maksimal 20MB");
                 return;
             }
+
             selectedFile = file;
-            // preview
-            let previewHtml = `<div class="file-preview">
-                            <span>📎 ${file.name} (${(file.size/1024).toFixed(1)} KB)</span>
-                            <button type="button" class="remove-file" id="removeFileBtn">Hapus</button>
-                        </div>`;
+            const sizeMB = (file.size / 1024 / 1024).toFixed(2);
+
+            // Merender tampilan preview dengan tombol hapus yang berfungsi
+            let previewHtml = `
+                <div class="file-preview">
+                    <span>📎 ${file.name} (${sizeMB} MB)</span>
+                    <button type="button" class="remove-file" id="removeFileBtn">Hapus</button>
+                </div>
+            `;
+            
             previewArea.innerHTML = previewHtml;
+
             const removeBtn = document.getElementById('removeFileBtn');
-            if (removeBtn) removeBtn.onclick = () => {
-                selectedFile = null;
-                previewArea.innerHTML = '';
-                fileInput.value = '';
-            };
+            if (removeBtn) {
+                removeBtn.onclick = () => {
+                    selectedFile = null;
+                    previewArea.innerHTML = '';
+                    fileInput.value = ''; // Reset input file agar bisa upload file yang sama jika mau
+                };
+            }
         }
     </script>
 
@@ -1048,18 +1114,19 @@
 
         let currentSnapToken = null;
 
-        form.addEventListener('submit', async function(e) {
+        form.addEventListener('submit', function(e) {
             e.preventDefault();
 
-            // simpan teks asli tombol
             const originalButtonText = submitButton.innerHTML;
 
-            // aktifkan loading
+            // Kunci tombol agar tidak diklik dua kali
             submitButton.disabled = true;
+            
+            // PERBAIKAN: Spinner dibuat sekali di sini, teksnya dibungkus #btnProgressText
             submitButton.innerHTML = `
-            <span class="spinner"></span>
-            Loading...
-        `;
+                <span class="spinner"></span>
+                <span id="btnProgressText">Menyiapkan Upload...</span>
+            `;
 
             const boards = [];
 
@@ -1076,49 +1143,116 @@
                 });
             });
 
-            document.getElementById('boardsInput').value = JSON.stringify(boards);
+            document.getElementById('boardsInput').value =
+                JSON.stringify(boards);
 
             const formData = new FormData(form);
 
-            try {
-                const response = await fetch(
-                    "{{ route('campaign.store') }}", {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                        },
-                        body: formData
-                    }
-                );
+            const progressWrapper =
+                document.getElementById('uploadProgressWrapper');
 
-                const result = await response.json();
+            const progressBar =
+                document.getElementById('uploadProgressBar');
+
+            const progressText =
+                document.getElementById('uploadProgressText');
+
+            progressWrapper.style.display = 'block';
+
+            const xhr = new XMLHttpRequest();
+
+            xhr.open(
+                'POST',
+                "{{ route('campaign.store') }}"
+            );
+
+            xhr.setRequestHeader(
+                'X-CSRF-TOKEN',
+                '{{ csrf_token() }}'
+            );
+
+            // Progress upload file
+            xhr.upload.onprogress = function(event) {
+
+                if (event.lengthComputable) {
+
+                    const percent =
+                        Math.round(
+                            (event.loaded / event.total) * 100
+                        );
+
+                    progressBar.style.width =
+                        percent + '%';
+
+                    progressText.innerHTML =
+                        `Mengupload file... ${percent}%`;
+
+                    // PERBAIKAN: Hanya memperbarui teks di dalam elemen #btnProgressText
+                    // sehingga elemen <span class="spinner"> tidak ikut ter-reset
+                    const btnTextElem = document.getElementById('btnProgressText');
+                    if (btnTextElem) {
+                        btnTextElem.innerText = `Upload ${percent}%`;
+                    }
+                }
+            };
+
+            xhr.onload = function() {
+
+                submitButton.disabled = false;
+                submitButton.innerHTML = originalButtonText;
+
+                if (xhr.status !== 200) {
+                    alert('Terjadi kesalahan');
+                    progressWrapper.style.display = 'none';
+                    return;
+                }
+
+                const result = JSON.parse(xhr.responseText);
 
                 if (!result.success) {
+
                     alert(result.message);
 
-                    // kembalikan tombol normal
-                    submitButton.disabled = false;
-                    submitButton.innerHTML = originalButtonText;
+                    progressWrapper.style.display = 'none';
 
                     return;
                 }
 
+                // Upload selesai
+                progressBar.style.width = '100%';
+
+                progressText.innerHTML =
+                    'Upload selesai, mempersiapkan pembayaran...';
+
                 currentSnapToken = result.snap_token;
 
-                document.getElementById('detailInvoice').innerText = result.invoice;
+                document.getElementById('detailInvoice').innerText =
+                    result.invoice;
 
                 document.getElementById('detailTotal').innerText =
-                    'Rp ' + parseInt(result.total).toLocaleString('id-ID');
+                    'Rp ' + parseInt(result.total)
+                    .toLocaleString('id-ID');
 
-                orderModal.classList.add('active');
+                setTimeout(() => {
 
-            } catch (error) {
-                alert('Terjadi kesalahan');
-            }
+                    progressWrapper.style.display = 'none';
 
-            // kembalikan tombol normal
-            submitButton.disabled = false;
-            submitButton.innerHTML = originalButtonText;
+                    orderModal.classList.add('active');
+
+                }, 500);
+            };
+
+            xhr.onerror = function() {
+
+                submitButton.disabled = false;
+                submitButton.innerHTML = originalButtonText;
+
+                progressWrapper.style.display = 'none';
+
+                alert('Upload gagal');
+            };
+
+            xhr.send(formData);
         });
 
         closeOrderModal.addEventListener('click', function() {
