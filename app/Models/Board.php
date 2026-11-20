@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use Carbon\Carbon;
 
 class Board extends Model
 {
@@ -12,6 +13,13 @@ class Board extends Model
     use HasFactory;
 
     protected $guarded = ['id'];
+
+    protected $casts = [
+        'last_seen_at' => 'datetime',
+    ];
+
+    /** Batas heartbeat dianggap online (detik). Player kirim tiap 60 detik. */
+    public const ONLINE_THRESHOLD_SEC = 150;
 
     protected static function booted()
     {
@@ -42,5 +50,33 @@ class Board extends Model
     public function playlistItems()
     {
         return $this->hasMany(BoardKampanyeIklan::class);
+    }
+
+    /**
+     * Status koneksi player: online jika heartbeat <= 150 detik lalu.
+     * Mati dan tidak ada jaringan disamakan → offline.
+     * Kembalikan: online | offline | never (belum pernah connect).
+     */
+    public function playerState(): string
+    {
+        if (!$this->last_seen_at) {
+            return 'never';
+        }
+        // diff absolut: tangani beda timezone/server clock yang bikin negatif.
+        $diff = Carbon::now()->diffInSeconds($this->last_seen_at, true);
+        return $diff <= static::ONLINE_THRESHOLD_SEC ? 'online' : 'offline';
+    }
+
+    public function isPlayerOnline(): bool
+    {
+        return $this->playerState() === 'online';
+    }
+
+    public function lastSeenDiffForHumans(): ?string
+    {
+        if (!$this->last_seen_at) {
+            return null;
+        }
+        return $this->last_seen_at->diffForHumans();
     }
 }

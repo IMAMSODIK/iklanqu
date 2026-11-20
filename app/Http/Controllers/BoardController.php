@@ -284,9 +284,69 @@ class BoardController extends Controller
             ], 200);
         }
 
+        $data = $boards->map(function ($b) {
+            return $this->withPlayerState($b);
+        });
+
         return response()->json([
             'status' => true,
-            'data' => $boards
+            'data' => $data
         ], 200);
+    }
+
+    public function detailWithState(Request $r)
+    {
+        $r->validate(['id' => 'required|exists:boards,id']);
+        $board = Board::with(['photos', 'lokasi'])->findOrFail($r->id);
+        return response()->json([
+            'status' => true,
+            'data' => $this->withPlayerState($board),
+        ]);
+    }
+
+    /**
+     * Endpoint polling status player.
+     * GET /board/player-status
+     * Mati dan tidak ada jaringan disamakan → offline.
+     * - online: heartbeat <= 150 detik lalu
+     * - offline: heartbeat > 150 detik lalu
+     * - never: belum pernah kirim heartbeat sama sekali
+     */
+    public function playerStatus()
+    {
+        $boards = Board::with('lokasi')->orderBy('id', 'desc')->get();
+
+        $data = $boards->map(function ($b) {
+            $arr = $b->toArray();
+            $arr['player_state'] = $b->playerState();
+            $arr['is_online'] = $b->isPlayerOnline();
+            $arr['last_seen_human'] = $b->lastSeenDiffForHumans();
+            $arr['lokasi_nama'] = $b->lokasi->nama ?? '-';
+            return $arr;
+        });
+
+        $online = $data->where('player_state', 'online')->count();
+        $offline = $data->where('player_state', 'offline')->count();
+        $never = $data->where('player_state', 'never')->count();
+
+        return response()->json([
+            'status' => true,
+            'summary' => [
+                'total' => $data->count(),
+                'online' => $online,
+                'offline' => $offline,
+                'never' => $never,
+            ],
+            'data' => $data->values(),
+        ]);
+    }
+
+    private function withPlayerState(Board $board): array
+    {
+        $arr = $board->toArray();
+        $arr['player_state'] = $board->playerState();
+        $arr['is_online'] = $board->isPlayerOnline();
+        $arr['last_seen_human'] = $board->lastSeenDiffForHumans();
+        return $arr;
     }
 }

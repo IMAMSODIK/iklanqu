@@ -107,7 +107,7 @@ class KampanyeIklanController extends Controller
                 ],
                 'callbacks' => [
                     'finish' =>
-                    'https://iklanqu.forumrektorptkin2026.com/api/callback'
+                    rtrim(config('app.url'), '/') . '/api/callback'
                 ]
             ];
 

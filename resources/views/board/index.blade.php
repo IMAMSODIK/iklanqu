@@ -112,12 +112,28 @@
                         </div>
                     </div>
                 </div>
+                <!-- Ringkasan status player (auto-refresh tiap 30 detik) -->
+                <div class="row mb-2">
+                    <div class="col-12 d-flex align-items-center gap-2 flex-wrap" id="player-summary">
+                        <span class="badge bg-secondary">Memuat status player...</span>
+                    </div>
+                </div>
                 <div class="product-wrapper-grid">
                     <div class="row g-3 data-ctr" id="board-container">
 
                         @foreach ($data as $d)
+                            @php
+                                $pstate = $d->playerState();
+                                $pdot = $pstate === 'online' ? '#22c55e' : ($pstate === 'offline' ? '#ef4444' : '#9ca3af');
+                                $plabel = $pstate === 'online' ? 'Online' : ($pstate === 'offline' ? 'Offline' : 'Belum pernah connect');
+                                $plast = $d->lastSeenDiffForHumans() ?? 'belum pernah';
+                                $plastExact = $d->last_seen_at ? $d->last_seen_at->format('d M Y H:i:s') : '-';
+                            @endphp
                             <div class="col-6 col-md-4 col-xl-3 detail-board" style="cursor:pointer"
-                                data-id="{{ $d->id }}" data-status="{{ $d->status }}">
+                                data-id="{{ $d->id }}" data-status="{{ $d->status }}"
+                                data-player-state="{{ $pstate }}"
+                                data-last-seen="{{ $plast }}"
+                                data-last-seen-at="{{ $d->last_seen_at ? $d->last_seen_at->toIso8601String() : '' }}">
 
                                 <div class="card h-100 shadow-sm">
 
@@ -140,6 +156,14 @@
                                     </div>
 
                                     <div class="card-body text-center d-flex flex-column">
+
+                                        <span class="player-badge badge mb-2"
+                                            data-player-state="{{ $pstate }}"
+                                            data-last-seen-at="{{ $d->last_seen_at ? $d->last_seen_at->toIso8601String() : '' }}"
+                                            title="Terakhir terlihat: {{ $plastExact }} ({{ $plast }})"
+                                            style="background: {{ $pdot }};">
+                                            ● {{ $plabel }} · {{ $plast }}
+                                        </span>
 
                                         <span class="badge bg-info mb-2 board-lokasi" title="{{ $d->lokasi->nama ?? '-' }}">
                                             {{ $d->lokasi->nama ?? '-' }}

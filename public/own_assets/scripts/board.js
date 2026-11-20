@@ -1,5 +1,116 @@
 let modal = "", userDetail = "";
 
+// Batas online (detik) — samakan dengan Board::ONLINE_THRESHOLD_SEC di server.
+const PLAYER_ONLINE_THRESHOLD_SEC = 150;
+
+// ===== Status player (online = heartbeat <= 150 detik, selain itu offline) =====
+function playerStateFromTimestamp(isoString) {
+    if (!isoString) return 'never';
+    const last = new Date(isoString).getTime();
+    if (isNaN(last)) return 'never';
+    const diffSec = Math.abs((Date.now() - last) / 1000);
+    return diffSec <= PLAYER_ONLINE_THRESHOLD_SEC ? 'online' : 'offline';
+}
+
+function playerBadgeHTML(state, human) {
+    const map = {
+        online: { color: '#22c55e', label: 'Online' },
+        offline: { color: '#ef4444', label: 'Offline' },
+        never: { color: '#9ca3af', label: 'Belum pernah connect' },
+    };
+    const m = map[state] || map.never;
+    const sub = human || 'belum pernah';
+    return `<span class="player-badge badge mb-2" data-player-state="${state}" title="Terakhir terlihat: ${sub}" style="background: ${m.color};">● ${m.label} · ${sub}</span>`;
+}
+
+function refreshPlayerStatus() {
+    // Tanpa route baru: hitung ringkasan dari badge yang sudah dirender server.
+    // Mati dan tidak ada jaringan disamakan → offline.
+    const box = $("#player-summary");
+    if (!box.length) return;
+    const badges = $(".detail-board .player-badge");
+    if (!badges.length) {
+        box.html('<span class="badge bg-secondary">Status player belum tersedia</span>');
+        return;
+    }
+    let online = 0, offline = 0, never = 0;
+    badges.each(function () {
+        const st = $(this).data("player-state");
+        if (st === "online") online++;
+        else if (st === "offline") offline++;
+        else never++;
+    });
+    const total = online + offline + never;
+    box.html(
+        `<span class="badge bg-success">● Online: ${online}</span>` +
+        `<span class="badge bg-danger">● Offline: ${offline}</span>` +
+        `<span class="badge bg-secondary">● Belum connect: ${never}</span>` +
+        `<span class="text-muted small">Total ${total} board</span>`
+    );
+}
+
+// Coba polling endpoint kalau ada (hosting baru), kalau 404 diam saja
+// karena badge server-side sudah cukup.
+function tryPollPlayerStatus() {
+    $.ajax({
+        url: "/board/player-status",
+        method: "GET",
+        success: function (res) {
+            if (!res || !res.status) return;
+            const s = res.summary || { total: 0, online: 0, offline: 0, never: 0 };
+            $("#player-summary").html(
+                `<span class="badge bg-success">● Online: ${s.online}</span>` +
+                `<span class="badge bg-danger">● Offline: ${s.offline}</span>` +
+                `<span class="badge bg-secondary">● Belum connect: ${s.never}</span>` +
+                `<span class="text-muted small">Total ${s.total} board · update tiap 30 dtk</span>`
+            );
+            (res.data || []).forEach(function (b) {
+                const card = $(`.detail-board[data-id="${b.id}"]`);
+                if (!card.length) return;
+                const badge = card.find(".player-badge");
+                const html = playerBadgeHTML(b.player_state, b.last_seen_human);
+                if (badge.length) badge.replaceWith(html);
+                card.attr("data-player-state", b.player_state);
+                card.attr("data-last-seen", b.last_seen_human || "belum pernah");
+            });
+        }
+    });
+}
+
+$(function () {
+    refreshPlayerStatus();
+    // Pengaman client-side: hitung ulang tiap 10 detik dari timestamp asli.
+    // Kalau badge server bilang online tapi last_seen sudah > 150 detik
+    // (misal cache lama / jam server beda), koreksi jadi offline di browser.
+    setInterval(function () {
+        let changed = false;
+        $(".detail-board .player-badge").each(function () {
+            const el = $(this);
+            const iso = el.data("last-seen-at") || el.closest(".detail-board").data("last-seen-at");
+            const correct = playerStateFromTimestamp(iso);
+            const current = el.data("player-state");
+            if (!iso) return;
+            if (correct !== current) {
+                const human = el.closest(".detail-board").data("last-seen") || el.text();
+                el.replaceWith(playerBadgeHTML(correct, human));
+                el.closest(".detail-board").attr("data-player-state", correct);
+                changed = true;
+            }
+        });
+        if (changed) refreshPlayerStatus();
+    }, 10000);
+    // Polling hanya jalan kalau route /board/player-status ada (tidak 404).
+    // Kalau 404 (route belum naik / cache lama), badge server-side tetap tampil.
+    $.ajax({ url: "/board/player-status", method: "GET" }).done(function (res) {
+        if (res && res.status) {
+            tryPollPlayerStatus();
+            setInterval(tryPollPlayerStatus, 30000);
+        }
+    }).fail(function () {
+        refreshPlayerStatus();
+    });
+});
+
 function closeModal(element) {
     element.modal("hide");
 }
@@ -373,6 +484,9 @@ $("#store").on("click", function () {
 
                 let ribbon = '<div class="ribbon ribbon-success">Active</div>'
 
+                // Board baru belum pernah kirim heartbeat → never/offline
+                let playerHtml = playerBadgeHTML('never', 'belum pernah');
+
                 let html = `
         <div class="col-6 col-md-4 col-xl-3 detail-board" style="cursor:pointer"
             data-id="${board.id}" data-status="1">
@@ -390,6 +504,8 @@ $("#store").on("click", function () {
                 </div>
 
                 <div class="card-body text-center d-flex flex-column">
+
+                    ${playerHtml}
 
                     <span class="badge bg-info mb-2 board-lokasi" title="${board.lokasi?.nama ?? '-'}">
                         ${board.lokasi?.nama ?? '-'}
@@ -737,6 +853,8 @@ $("#search").on('input', function () {
                             </div>
 
                             <div class="card-body text-center d-flex flex-column">
+
+                                ${playerBadgeHTML(board.player_state || 'never', board.last_seen_human || 'belum pernah')}
 
                                 <span class="badge bg-info mb-2 board-lokasi" title="${lokasi}">
                                     ${lokasi}

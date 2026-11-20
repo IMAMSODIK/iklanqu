@@ -41,8 +41,10 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/dashboard/tutorial/selesai', [DashboardController::class, 'tutorialSelesai'])->name('akun');
 
     Route::get('/board', [BoardController::class, 'index']);
+    Route::get('/board/player-status', [BoardController::class, 'playerStatus']);
     Route::post('/board/store', [BoardController::class, 'store']);
     Route::get('/board/detail', [BoardController::class, 'detail']);
+    Route::get('/board/detail-state', [BoardController::class, 'detailWithState']);
     Route::post('/board/update', [BoardController::class, 'update']);
     Route::post('/board/delete-photo', [BoardController::class, 'deletePhoto']);
     Route::post('/board/delete', [BoardController::class, 'delete']);
