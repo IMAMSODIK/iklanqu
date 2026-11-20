@@ -102,6 +102,9 @@ class PaymentController extends Controller
             \Midtrans\Config::$isProduction = config('midtrans.is_production');
             \Midtrans\Config::$isSanitized = true;
             \Midtrans\Config::$is3ds = true;
+            if (config('midtrans.notification_url')) {
+                \Midtrans\Config::$appendNotifUrl = config('midtrans.notification_url');
+            }
 
             $snapToken = \Midtrans\Snap::getSnapToken([
                 'transaction_details' => [

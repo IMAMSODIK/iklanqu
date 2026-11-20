@@ -35,6 +35,14 @@ class UserController extends Controller
 
             $user = User::findOrFail($r->id);
 
+            // Cegah admin menonaktifkan akunnya sendiri.
+            if ((int) $user->id === (int) $r->user()->id) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Tidak bisa menonaktifkan akun sendiri.'
+                ], 422);
+            }
+
             $user->status = 0;
             $user->save();
 
@@ -58,17 +66,25 @@ class UserController extends Controller
 
             $r->validate([
                 'id' => 'required|exists:users,id',
-                'role' => 'required'
+                'role' => 'required|in:admin,verifikator,user'
             ]);
 
-            $user = User::findOrFail($r->id);
+            $target = User::findOrFail($r->id);
 
-            $user->role = $r->role;
-            $user->save();
+            // Cegah admin menonaktifkan/menurunkan dirinya sendiri hingga terkunci.
+            if ((int) $target->id === (int) $r->user()->id && $r->role !== $target->role) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Tidak bisa mengubah role akun sendiri.'
+                ], 422);
+            }
+
+            $target->role = $r->role;
+            $target->save();
 
             return response()->json([
                 'status' => true,
-                'message' => 'User sekarang menjadi ' . ($r->role == 'verifikator' ? 'Verifikator' : 'User')
+                'message' => 'User sekarang menjadi ' . ($r->role == 'verifikator' ? 'Verifikator' : ($r->role == 'admin' ? 'Admin' : 'User'))
             ]);
         } catch (\Throwable $e) {
 

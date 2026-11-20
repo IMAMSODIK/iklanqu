@@ -36,17 +36,37 @@ class KampanyeController extends Controller
 
     public function store(Request $request)
     {
+        // channels: ["board"] default | ["web"] saja | ["board","web"] bundle.
+        // web_price: harga tayang di web partner (ditentukan aplikasi partner).
+        // partner_ref: ID iklan di sisi partner (opsional, untuk pencocokan).
+        $channels = $request->input('channels', ['board']);
+        if (is_string($channels)) $channels = json_decode($channels, true) ?: ['board'];
+        if (! is_array($channels)) $channels = ['board'];
+        $channels = array_values(array_unique(array_intersect($channels, ['board', 'web'])));
+        if (empty($channels)) {
+            return response()->json(['success' => false, 'message' => 'channels harus berisi board dan/atau web'], 422);
+        }
+        $withBoard = in_array('board', $channels);
+        $withWeb = in_array('web', $channels);
+
         $request->validate([
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'media' => 'nullable|file|mimes:jpg,jpeg,png,mp4,mov,avi|max:40960',
-            'boards' => 'required',
+            'boards' => $withBoard ? 'required' : 'nullable',
+            'web_price' => $withWeb ? 'required|numeric|min:1' : 'nullable|numeric|min:0',
+            'partner_ref' => 'nullable|string|max:255',
         ]);
-        $boards = $request->input('boards');
-        if (is_string($boards)) $boards = json_decode($boards, true);
-        if (! is_array($boards) || count($boards) < 1) {
-            return response()->json(['success' => false, 'message' => 'Board belum dipilih / format boards salah'], 422);
+        $boards = $request->input('boards', []);
+        if ($withBoard) {
+            if (is_string($boards)) $boards = json_decode($boards, true);
+            if (! is_array($boards) || count($boards) < 1) {
+                return response()->json(['success' => false, 'message' => 'Board belum dipilih / format boards salah'], 422);
+            }
+        } else {
+            $boards = [];
         }
+        $webPrice = $withWeb ? (float) $request->web_price : 0;
         DB::beginTransaction();
         try {
             $mediaPath = null;
@@ -58,9 +78,12 @@ class KampanyeController extends Controller
             $campaign = KampanyeIklan::create([
                 'user_id' => $request->user()->id, 'name' => $request->name,
                 'description' => $request->description, 'media' => $mediaPath,
+                'channels' => implode(',', $channels), 'web_price' => $webPrice,
+                'board_price' => 0, 'total_price' => $webPrice,
+                'partner_ref' => $request->partner_ref,
                 'payment_status' => 'pending', 'is_active' => false,
             ]);
-            $total = 0;
+            $boardTotal = 0;
             foreach ($boards as $i => $row) {
                 if (empty($row['board_id']) || empty($row['tanggal_mulai']) || empty($row['tanggal_selesai'])) {
                     throw new \Exception('Setiap item boards wajib berisi board_id, tanggal_mulai, tanggal_selesai');
@@ -72,18 +95,23 @@ class KampanyeController extends Controller
                 $conf = BoardController::overlappingBookingsStatic($board->id, $start->copy()->startOfDay(), $end->copy()->endOfDay());
                 if ($conf->isNotEmpty()) throw new \Exception("Board {$board->name} sudah dibooking {$start->toDateString()} - {$end->toDateString()}");
                 $days = $start->diffInDays($end) + 1;
-                $total += $days * (float) $board->harga;
+                $boardTotal += $days * (float) $board->harga;
                 LokasiKampanyeIklan::create(['kampanye_iklan_id' => $campaign->id, 'lokasi_id' => $board->lokasi_id, 'tanggal_mulai' => $start->toDateString(), 'tanggal_selesai' => $end->toDateString()]);
                 DB::table('board_kampanye_iklans')->insert(['board_id' => $board->id, 'kampanye_iklan_id' => $campaign->id, 'start_at' => $start->copy()->startOfDay(), 'end_at' => $end->copy()->endOfDay(), 'urutan' => $i, 'created_at' => now(), 'updated_at' => now()]);
             }
-            $campaign->update(['total_price' => $total]);
-            $payment = Payment::create(['kampanye_iklan_id' => $campaign->id, 'invoice_number' => 'INV-' . strtoupper(Str::random(10)), 'amount' => $total, 'status' => 'pending']);
+            // grand_total = board_total + web_price (harga web dari aplikasi partner).
+            $grandTotal = $boardTotal + $webPrice;
+            $campaign->update(['board_price' => $boardTotal, 'total_price' => $grandTotal]);
+            $payment = Payment::create(['kampanye_iklan_id' => $campaign->id, 'invoice_number' => 'INV-' . strtoupper(Str::random(10)), 'amount' => $grandTotal, 'status' => 'pending']);
             $snapToken = null;
             try {
                 \Midtrans\Config::$serverKey = config('midtrans.server_key');
                 \Midtrans\Config::$isProduction = config('midtrans.is_production');
                 \Midtrans\Config::$isSanitized = true;
                 \Midtrans\Config::$is3ds = true;
+                if (config('midtrans.notification_url')) {
+                    \Midtrans\Config::$appendNotifUrl = config('midtrans.notification_url');
+                }
                 $snapToken = \Midtrans\Snap::getSnapToken(['transaction_details' => ['order_id' => $payment->invoice_number, 'gross_amount' => (int) $payment->amount], 'customer_details' => ['first_name' => $request->user()->name, 'email' => $request->user()->email]]);
                 $payment->update(['snap_token' => $snapToken]);
             } catch (\Throwable $e) { report($e); }
@@ -118,7 +146,13 @@ class KampanyeController extends Controller
     {
         $out = ['id' => $c->id, 'name' => $c->name, 'description' => $c->description, 'media' => $c->media,
             'media_url' => $c->media ? url('storage/' . $c->media) : null,
-            'total_price' => (float) $c->total_price, 'payment_status' => $c->payment_status,
+            'channels' => $c->channels ? explode(',', $c->channels) : ['board'],
+            'board_price' => (float) ($c->board_price ?? 0),
+            'web_price' => (float) ($c->web_price ?? 0),
+            'total_price' => (float) $c->total_price,
+            'grand_total' => (float) $c->total_price, // alias: board_price + web_price
+            'partner_ref' => $c->partner_ref,
+            'payment_status' => $c->payment_status,
             'payment_method' => $c->payment_method, 'paid_at' => $c->paid_at,
             'is_active' => (bool) $c->is_active,
             'verification_status' => $c->is_active ? 'tayang' : ($c->payment_status === 'paid' ? 'menunggu_verifikasi_admin' : ($c->payment_status === 'failed' ? 'pembayaran_gagal' : 'menunggu_pembayaran')),

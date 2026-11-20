@@ -27,7 +27,7 @@ Route::middleware(['guest'])->group(function () {
     Route::get('/login', [AuthController::class, 'login'])->name('login');
 });
 
-// admin
+// Semua user yang login (user, verifikator, admin)
 Route::middleware(['auth'])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('buat');
@@ -39,6 +39,21 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/dashboard/akun', [DashboardController::class, 'akun'])->name('akun');
     Route::post('/dashboard/tutorial/selesai', [DashboardController::class, 'tutorialSelesai'])->name('akun');
+
+    Route::post('/campaigns', [KampanyeIklanController::class, 'store'])->name('campaign.store');
+
+    Route::get('/profile', [ProfileController::class, 'index']);
+    Route::post('/profile', [ProfileController::class, 'store']);
+
+    Route::post('/get-in-touch/store', [GetInTouchController::class, 'store']);
+
+    Route::get('/riwayat/detail/{id}', [RiwayatIklan::class, 'detailRiwayat']);
+
+    Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
+});
+
+// Khusus admin & verifikator: kelola board, lokasi, client, verifikasi, user, inbox
+Route::middleware(['auth', 'role:admin,verifikator'])->group(function () {
 
     Route::get('/board', [BoardController::class, 'index']);
     Route::get('/board/player-status', [BoardController::class, 'playerStatus']);
@@ -69,8 +84,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/verifikasi', [VerifikasiIklanController::class, 'index']);
     Route::post('/verifikasi/{id}', [VerifikasiIklanController::class, 'verifikasi']);
 
-    Route::post('/campaigns', [KampanyeIklanController::class, 'store'])->name('campaign.store');
-
     Route::get('/user', [UserController::class, 'index']);
     Route::post('/user/store', [UserController::class, 'store']);
     Route::post('/user/update', [UserController::class, 'update']);
@@ -79,15 +92,6 @@ Route::middleware(['auth'])->group(function () {
     // Route::get('/user/detail', [UserController::class, 'detail']);
     // Route::get('/user/search', [UserController::class, 'search']);
 
-
-    Route::get('/profile', [ProfileController::class, 'index']);
-    Route::post('/profile', [ProfileController::class, 'store']);
-
     Route::get('/get-in-touch', [GetInTouchController::class, 'index']);
-    Route::post('/get-in-touch/store', [GetInTouchController::class, 'store']);
     Route::post('/get-in-touch/delete', [GetInTouchController::class, 'delete']);
-
-    Route::get('/riwayat/detail/{id}', [RiwayatIklan::class, 'detailRiwayat']);
-
-    Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
 });

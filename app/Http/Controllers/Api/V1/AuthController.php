@@ -32,7 +32,8 @@ class AuthController extends Controller
             'status' => 1,
         ]);
 
-        $token = $user->createToken('api')->plainTextToken;
+        $expiresAt = now()->addDays(30);
+        $token = $user->createToken('api', ['*'], $expiresAt)->plainTextToken;
 
         return response()->json([
             'success' => true,
@@ -41,6 +42,8 @@ class AuthController extends Controller
                 'user' => $this->userShape($user),
                 'token' => $token,
                 'token_type' => 'Bearer',
+                'expires_at' => $expiresAt->toIso8601String(),
+                'expires_in_days' => 30,
             ],
         ], 201);
     }
@@ -71,7 +74,8 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $token = $user->createToken('api')->plainTextToken;
+        $expiresAt = now()->addDays(30);
+        $token = $user->createToken('api', ['*'], $expiresAt)->plainTextToken;
 
         return response()->json([
             'success' => true,
@@ -80,6 +84,8 @@ class AuthController extends Controller
                 'user' => $this->userShape($user),
                 'token' => $token,
                 'token_type' => 'Bearer',
+                'expires_at' => $expiresAt->toIso8601String(),
+                'expires_in_days' => 30,
             ],
         ]);
     }

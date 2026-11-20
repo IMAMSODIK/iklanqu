@@ -56,7 +56,7 @@ class Board extends Model
 
     public function kampanyes()
     {
-        return $this->belongsToMany(KampanyeIklan::class, 'board_kampanye_iklan')
+        return $this->belongsToMany(KampanyeIklan::class, 'board_kampanye_iklans')
             ->withPivot(['urutan', 'start_at', 'end_at']);
     }
 

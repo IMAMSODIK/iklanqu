@@ -43,6 +43,14 @@ class VerifikasiIklanController extends Controller
 
             $campaign = KampanyeIklan::findOrFail($id);
 
+            // Iklan hanya boleh diverifikasi setelah lunas.
+            if ($campaign->payment_status !== 'paid') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Iklan belum lunas (payment_status: ' . $campaign->payment_status . '). Verifikasi ditolak.'
+                ], 422);
+            }
+
             $campaign->update([
                 'is_active' => true
             ]);

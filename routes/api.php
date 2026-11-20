@@ -16,7 +16,8 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
-Route::post('/midtrans/callback', [KampanyeIklanController::class, 'callback']);
+Route::post('/midtrans/callback', [KampanyeIklanController::class, 'callback'])
+    ->middleware('throttle:60,1'); // webhook server-to-server Midtrans
 
 
 Route::prefix('device')->middleware('device.auth')->group(function () {
@@ -33,27 +34,36 @@ Route::get('/asset/{asset_id}', [AssetController::class, 'download'])->name('ass
 |--------------------------------------------------------------------------
 | Base URL: {APP_URL}/api/v1
 | Katalog lokasi & board + estimasi biaya: publik (tanpa token).
-| Iklan, pembayaran, verifikasi: butuh Bearer token Sanctum.
+| Iklan, pembayaran, verifikasi: butuh Bearer token Sanctum (30 hari).
+|
+| Rate limit (anti brute-force & spam, per IP):
+| - login/register      : 10x/menit
+| - katalog publik      : 120x/menit
+| - endpoint login (🔒) : 120x/menit
 */
 Route::prefix('v1')->group(function () {
     // --- Auth (email + password, issue Sanctum token) ---
-    Route::post('/auth/register', [ApiAuth::class, 'register']);
-    Route::post('/auth/login', [ApiAuth::class, 'login']);
+    Route::middleware('throttle:10,1')->group(function () {
+        Route::post('/auth/register', [ApiAuth::class, 'register']);
+        Route::post('/auth/login', [ApiAuth::class, 'login']);
+    });
 
     // --- Katalog publik: daftar lokasi board ---
-    Route::get('/lokasi', [ApiLokasi::class, 'index']);
-    Route::get('/lokasi/{id}', [ApiLokasi::class, 'show']);
+    Route::middleware('throttle:120,1')->group(function () {
+        Route::get('/lokasi', [ApiLokasi::class, 'index']);
+        Route::get('/lokasi/{id}', [ApiLokasi::class, 'show']);
 
-    // --- Katalog publik: daftar board + biaya sewa harian ---
-    Route::get('/boards', [ApiBoard::class, 'index']);
-    Route::get('/boards/{id}', [ApiBoard::class, 'show']);
-    Route::get('/boards/{id}/availability', [ApiBoard::class, 'availability']);
+        // --- Katalog publik: daftar board + biaya sewa harian ---
+        Route::get('/boards', [ApiBoard::class, 'index']);
+        Route::get('/boards/{id}', [ApiBoard::class, 'show']);
+        Route::get('/boards/{id}/availability', [ApiBoard::class, 'availability']);
 
-    // --- Estimasi biaya (publik) ---
-    Route::post('/pricing/estimate', [ApiPricing::class, 'estimate']);
+        // --- Estimasi biaya (publik) ---
+        Route::post('/pricing/estimate', [ApiPricing::class, 'estimate']);
+    });
 
     // --- Butuh login (Bearer token) ---
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         Route::get('/auth/me', [ApiAuth::class, 'me']);
         Route::post('/auth/logout', [ApiAuth::class, 'logout']);
 

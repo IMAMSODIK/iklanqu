@@ -94,7 +94,11 @@ class KampanyeIklanController extends Controller
             \Midtrans\Config::$isProduction = config('midtrans.is_production');
             \Midtrans\Config::$isSanitized = true;
             \Midtrans\Config::$is3ds = true;
-            \Midtrans\Config::$appendNotifUrl = config('midtrans.notification_url');
+            // URL webhook notifikasi server-to-server Midtrans (sandbox maupun production
+            // dibaca dari MIDTRANS_NOTIFICATION_URL). Kalau kosong, pakai setting dashboard.
+            if (config('midtrans.notification_url')) {
+                \Midtrans\Config::$appendNotifUrl = config('midtrans.notification_url');
+            }
 
             $params = [
                 'transaction_details' => [
@@ -105,11 +109,14 @@ class KampanyeIklanController extends Controller
                     'first_name' => Auth::user()->name,
                     'email' => Auth::user()->email,
                 ],
-                'callbacks' => [
-                    'finish' =>
-                    rtrim(config('app.url'), '/') . '/api/callback'
-                ]
             ];
+
+            $notifUrl = config('midtrans.notification_url');
+            if ($notifUrl) {
+                // Redirect browser user setelah bayar di Snap (bukan webhook notifikasi —
+                // notifikasi server-to-server diatur via appendNotifUrl / dashboard Midtrans).
+                $params['callbacks']['finish'] = rtrim(config('app.url'), '/') . '/dashboard/riwayat';
+            }
 
             $snapToken = \Midtrans\Snap::getSnapToken($params);
 

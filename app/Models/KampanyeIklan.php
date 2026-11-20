@@ -48,7 +48,7 @@ class KampanyeIklan extends Model
 
     public function boards()
     {
-        return $this->belongsToMany(Board::class, 'board_kampanye_iklan');
+        return $this->belongsToMany(Board::class, 'board_kampanye_iklans');
     }
 
     public function impresions()
