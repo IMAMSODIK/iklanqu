@@ -18,6 +18,8 @@ class Board extends Model
         'last_seen_at' => 'datetime',
     ];
 
+    protected $appends = ['price'];
+
     /** Batas heartbeat dianggap online (detik). Player kirim tiap 60 detik. */
     public const ONLINE_THRESHOLD_SEC = 150;
 
@@ -29,6 +31,17 @@ class Board extends Model
                 $board->device_token = Str::random(64);
             }
         });
+    }
+
+    /** Alias: kode lama memakai ->price, kolom DB = harga. */
+    public function getPriceAttribute()
+    {
+        return $this->attributes['harga'] ?? null;
+    }
+
+    public function setPriceAttribute($value)
+    {
+        $this->attributes['harga'] = $value;
     }
 
     public function photos()
