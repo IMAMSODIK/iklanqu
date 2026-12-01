@@ -14,6 +14,13 @@ class KampanyeIklan extends Model
 
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'partner_payload' => 'array',
+        'partner_paid_at' => 'datetime',
+        'partner_cancelled_at' => 'datetime',
+        'paid_at' => 'datetime',
+    ];
+
     protected static function booted()
     {
         static::creating(function ($item) {
@@ -27,6 +34,31 @@ class KampanyeIklan extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(Partner::class);
+    }
+
+    public function scopeMilikPartner($query, int $partnerId)
+    {
+        return $query->where('partner_id', $partnerId);
+    }
+
+    public function verificationLabel(): string
+    {
+        if ($this->is_active) {
+            return 'tayang';
+        }
+        if ($this->payment_status === 'paid') {
+            return 'menunggu_verifikasi_admin';
+        }
+        if ($this->payment_status === 'failed') {
+            return 'pembayaran_gagal';
+        }
+
+        return 'menunggu_pembayaran';
     }
 
     public function payments()
@@ -56,3 +88,4 @@ class KampanyeIklan extends Model
         return $this->hasMany(Impresion::class, 'kampanye_iklan_id');
     }
 }
+

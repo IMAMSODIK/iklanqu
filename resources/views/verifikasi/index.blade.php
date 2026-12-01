@@ -65,10 +65,11 @@
                                     <th>#</th>
                                     <th>Campaign</th>
                                     <th>Pengiklan</th>
+                                    <th>Sumber</th>
                                     <th>Status</th>
                                     <th>Total</th>
                                     <th>Tanggal</th>
-                                    <th width="220">Aksi</th>
+                                    <th width="260">Aksi</th>
                                 </tr>
                             </thead>
 
@@ -96,12 +97,28 @@
 
                                         <td>
                                             {{ $item->user->name ?? '-' }}
+                                            @if ($item->partner_ref)
+                                                <br><small class="text-muted">Ref: {{ $item->partner_ref }}</small>
+                                            @endif
+                                        </td>
+
+                                        <td>
+                                            @if (($item->source ?? 'midtrans') === 'partner')
+                                                <span class="badge bg-info">Marketplace prepaid</span>
+                                            @elseif (($item->source ?? 'midtrans') === 'admin')
+                                                <span class="badge bg-secondary">Admin</span>
+                                            @else
+                                                <span class="badge bg-primary">Midtrans</span>
+                                            @endif
                                         </td>
 
                                         <td>
                                             <span class="badge bg-warning">
                                                 {{ ucfirst($item->payment_status) }}
                                             </span>
+                                            @if (($item->source ?? '') === 'partner')
+                                                <br><small class="text-muted">channel: partner, tanpa Snap</small>
+                                            @endif
                                         </td>
 
                                         <td>
@@ -126,6 +143,14 @@
 
                                                 <i class="fa fa-check"></i>
                                                 Verifikasi
+
+                                            </button>
+
+                                            <button class="btn btn-danger btn-sm btn-tolak"
+                                                data-id="{{ $item->id }}">
+
+                                                <i class="fa fa-times"></i>
+                                                Tolak
 
                                             </button>
                                         </td>

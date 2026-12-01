@@ -20,6 +20,7 @@ class KampanyeController extends Controller
         $campaigns = KampanyeIklan::with(['lokasiKampanyeIklans.lokasi', 'payments', 'boards'])
             ->where('user_id', $request->user()->id)
             ->when($request->status, fn ($q) => $q->where('payment_status', $request->status))
+            ->when($request->source, fn ($q) => $q->where('source', $request->source))
             ->latest()->paginate($perPage);
         $campaigns->getCollection()->transform(fn ($c) => $this->shape($c));
         return response()->json(['success' => true, 'data' => $campaigns->items(),

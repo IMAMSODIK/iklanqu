@@ -12,8 +12,18 @@ class Payment extends Model
 
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'paid_at' => 'datetime',
+    ];
+
     public function campaign()
     {
         return $this->belongsTo(KampanyeIklan::class, 'kampanye_iklan_id');
     }
+
+    public function partner()
+    {
+        return $this->belongsTo(Partner::class);
+    }
 }
+

@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'device.auth' => \App\Http\Middleware\DeviceAuth::class,
             'role' => \App\Http\Middleware\EnsureRole::class,
+            'partner.signed' => \App\Http\Middleware\PartnerSigned::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

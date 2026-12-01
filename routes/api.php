@@ -9,6 +9,8 @@ use App\Http\Controllers\Api\V1\PricingController as ApiPricing;
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\KampanyeIklanController;
+use App\Http\Controllers\Partner\V1\IklanController as PartnerIklan;
+use App\Http\Controllers\Partner\V1\SettlementController as PartnerSettlement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -79,4 +81,20 @@ Route::prefix('v1')->group(function () {
         Route::get('/payments/{invoice}', [ApiPayment::class, 'show']);
         Route::post('/iklan/{id}/pay', [ApiPayment::class, 'repay']);
     });
+});
+
+/*
+|--------------------------------------------------------------------------
+| Partner Prepaid API v1 — server-to-server (HMAC, tanpa Midtrans IklanKu)
+|--------------------------------------------------------------------------
+| Base URL: {APP_URL}/api/partner/v1
+*/
+Route::prefix('partner/v1')->middleware(['partner.signed'])->group(function () {
+    Route::get('/ping', [PartnerSettlement::class, 'ping']);
+    Route::post('/iklan', [PartnerIklan::class, 'store']);
+    Route::get('/iklan/{partner_ref}', [PartnerIklan::class, 'show']);
+    Route::post('/iklan/{partner_ref}/batal', [PartnerIklan::class, 'cancel']);
+    Route::get('/settlements', [PartnerSettlement::class, 'index']);
+    Route::get('/settlements/{invoice_number}', [PartnerSettlement::class, 'show'])->where('invoice_number', '.*');
+    Route::post('/settlements/{invoice_number}/bukti-bayar', [PartnerSettlement::class, 'buktiBayar'])->where('invoice_number', '.*');
 });

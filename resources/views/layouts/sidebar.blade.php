@@ -101,6 +101,28 @@
 
                 <li class="sidebar-main-title">
                     <div>
+                        <h6 class="">Partner</h6>
+                    </div>
+                </li>
+
+                <li class="sidebar-list">
+                    <a class="sidebar-link sidebar-title" href="/partner">
+                        <i class="fa fa-handshake text-white"></i>
+                        <span>Daftar Partner</span>
+                        <div class="according-menu"><i class="fa fa-angle-right"></i></div>
+                    </a>
+                </li>
+
+                <li class="sidebar-list">
+                    <a class="sidebar-link sidebar-title" href="/settlements">
+                        <i class="fa fa-file-invoice text-white"></i>
+                        <span>Settlement</span>
+                        <div class="according-menu"><i class="fa fa-angle-right"></i></div>
+                    </a>
+                </li>
+
+                <li class="sidebar-main-title">
+                    <div>
                         <h6 class="">Landing Page</h6>
                     </div>
                 </li>

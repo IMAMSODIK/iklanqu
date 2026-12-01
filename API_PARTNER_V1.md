@@ -1,20 +1,28 @@
 # IklanKu — Dokumentasi Partner REST API v1
 
+> **PENTING — dibaca dulu oleh tim aplikasi partner:**
+> **User TIDAK PERLU memasukkan kredensial IklanKu (email/password IklanKu) ke dalam aplikasi partner.**
+> User hanya daftar/login **satu kali di aplikasi partner** dengan akun partner-nya.
+> Aplikasi partner yang **otomatis membuatkan akun IklanKu di balik layar** (diam-diam, tanpa
+> sepengetahuan user) lalu menyimpan tokennya — lihat bagian
+> [5.6 Auto-Provisioning](#56-auto-provisioning-user-tanpa-kredensial-iklanku-opsi-1).
+> Tidak ada form "hubungkan akun IklanKu", tidak ada password IklanKu yang ditampilkan ke user.
+
 > Satu-satunya file dokumentasi resmi untuk aplikasi pihak ketiga yang terhubung ke IklanKu.
 > Mencakup: autentikasi, katalog lokasi & board, estimasi bundle, pembuatan iklan,
-> status verifikasi, history pembayaran, rate limit, dan flow end-to-end.
+> status verifikasi, history pembayaran, rate limit, auto-provisioning, dan flow end-to-end.
 
 ## Base URL
 
 | Lingkungan | Base URL API |
 |---|---|
-| **Production (hosting)** | `https://iklanqu.forumrektorptkin2026.com/api/v1` |
+| **Production (hosting)** | `https://iklanin.eraciptadigital.com/api/v1` |
 | Lokal (development) | `http://localhost:8000/api/v1` |
 
 > Seluruh path di dokumen ini relatif terhadap Base URL.
-> Contoh: `POST /auth/login` = `POST https://iklanqu.forumrektorptkin2026.com/api/v1/auth/login`.
+> Contoh: `POST /auth/login` = `POST https://iklanin.eraciptadigital.com/api/v1/auth/login`.
 > Di contoh curl bawah, ganti `BASE` sesuai lingkungan:
-> `BASE=https://iklanqu.forumrektorptkin2026.com/api/v1` (hosting)
+> `BASE=https://iklanin.eraciptadigital.com/api/v1` (hosting)
 > atau `BASE=http://localhost:8000/api/v1` (lokal).
 
 - Format request/response: JSON (`Content-Type: application/json`, `Accept: application/json`).
@@ -30,6 +38,7 @@
 3. [Konvensi Umum](#3-konvensi-umum)
 4. [Ringkasan Endpoint](#4-ringkasan-endpoint)
 5. [Auth & Rate Limit](#5-auth--rate-limit)
+   - [5.6 Auto-Provisioning: User Tanpa Kredensial IklanKu](#56-auto-provisioning-user-tanpa-kredensial-iklanku-opsi-1)
 6. [Lokasi](#6-lokasi-publik)
 7. [Board & Biaya](#7-board--biaya-publik)
 8. [Estimasi Harga Bundle](#8-estimasi-harga-bundle-publik)
@@ -67,6 +76,8 @@ Satu status berlaku untuk kedua media (bundle).
 - Type: **Bearer Token (Laravel Sanctum)**.
 - Token milik **user aplikasi partner (end user)**, bukan milik aplikasi partner.
   Aplikasi partner hanya menyimpan & meneruskan token tiap user.
+- **User TIDAK memasukkan kredensial IklanKu ke aplikasi partner.** Akun IklanKu dibuatkan
+  otomatis oleh aplikasi partner (lihat 5.6) — user hanya tahu akun partner-nya.
 - Cara dapat: `POST /auth/register` atau `POST /auth/login` -> ambil `data.token`.
 - Cara pakai: header `Authorization: Bearer <token>` pada setiap endpoint bertanda 🔒.
 - **Masa berlaku token: 30 hari** sejak diterbitkan (`data.expires_at`, ISO-8601).
@@ -165,7 +176,7 @@ Mendaftarkan akun partner baru (role otomatis `user`, status aktif). Langsung da
 | `no_wa` | Tidak | string, maks 30 |
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 curl -X POST $BASE/auth/register \
   -H 'Content-Type: application/json' -H 'Accept: application/json' \
   -d '{"name":"PT Mitra","email":"mitra@contoh.id","password":"rahasia123","password_confirmation":"rahasia123","no_wa":"081234567890"}'
@@ -197,7 +208,7 @@ Email sudah terdaftar -> `422 {"message": ..., "errors": {"email": ["The email f
 **Request — JSON:** `{ "email": "mitra@contoh.id", "password": "rahasia123" }`
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 curl -X POST $BASE/auth/login \
   -H 'Content-Type: application/json' -H 'Accept: application/json' \
   -d '{"email":"mitra@contoh.id","password":"rahasia123"}'
@@ -212,7 +223,7 @@ Token kedaluwarsa dipakai -> `401 {"message":"Unauthenticated."}` → solusinya:
 ### 5.3 GET /auth/me 🔒
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 curl $BASE/auth/me -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json'
 ```
 
@@ -225,7 +236,7 @@ curl $BASE/auth/me -H "Authorization: Bearer $TOKEN" -H 'Accept: application/jso
 ### 5.4 POST /auth/logout 🔒
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 curl -X POST $BASE/auth/logout -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json'
 ```
 
@@ -253,7 +264,7 @@ Semua endpoint v1 dibatasi per IP (HTTP `429 Too Many Requests` + header `Retry-
 7. Contoh pola aman (pseudo-code JS):
 
 ```js
-const BASE = 'https://iklanqu.forumrektorptkin2026.com/api/v1';
+const BASE = 'https://iklanin.eraciptadigital.com/api/v1';
 async function api(path, opts = {}) {
   const headers = { 'Accept': 'application/json', 'Authorization': 'Bearer ' + getToken(), ...(opts.headers || {}) };
   let res = await fetch(BASE + path, { ...opts, headers });
@@ -270,6 +281,153 @@ async function api(path, opts = {}) {
 }
 ```
 
+### 5.6 Auto-Provisioning: User Tanpa Kredensial IklanKu (Opsi 1)
+
+> **Prinsip: user TIDAK PERLU memasukkan kredensial IklanKu ke aplikasi partner.**
+> User hanya daftar/login di aplikasi partner. Aplikasi partner yang diam-diam
+> (tanpa sepengetahuan user) membuatkan akun IklanKu + login + menyimpan token.
+> Tidak ada form "hubungkan akun IklanKu" dan tidak ada password IklanKu yang tampil ke user.
+
+**Aturan main:**
+
+| # | Aturan | Alasan |
+|---|---|---|
+| 1 | 1 user partner = 1 akun IklanKu (email **sama** di dua sistem) | Email adalah kunci penghubung + rekonsiliasi |
+| 2 | Password IklanKu = **string acak 32+ karakter**, dibuat & disimpan aplikasi partner (terenkripsi), **JANGAN tampilkan ke user**, JANGAN samakan dengan password akun partner | Kalau user ganti password partner, token IklanKu tidak boleh ikut mati |
+| 3 | JANGAN hardcode 1 token untuk semua user | History, verifikasi, dan stats tercampur + tidak bisa audit per user |
+| 4 | Simpan `token` + `expires_at` per user; refresh otomatis saat 401 (lihat 5.5) | Token berlaku 30 hari |
+| 5 | Register sekali per user; kalau `422 email taken` → langsung `login` | User mungkin sudah terprovisioning sebelumnya |
+
+**Alur (dijalankan server aplikasi partner, bukan browser user):**
+
+```
+User daftar / pertama kali buka fitur iklan di aplikasi partner
+  │
+  ├─► POST /auth/register {name, email, password_acak, password_confirmation, no_wa?}
+  │     ├─ 201 → simpan iklanku_user_id + token + expires_at → SELESAI
+  │     └─ 422 (email taken) → POST /auth/login {email, password_acak}
+  │            ├─ 200 → simpan token baru + expires_at → SELESAI
+  │            └─ 422 → email dipakai pihak lain di luar provisioning
+  │                     → hubungi admin IklanKu / paksa email unik sejak awal
+  │
+Setiap request API IklanKu → header Authorization: Bearer <token user itu>
+  ├─ 200/201 → pakai data seperti biasa
+  └─ 401 → POST /auth/login diam-diam → ganti token → ulangi request sekali
+           └─ masih 401 → tandai butuh re-provisioning, log untuk admin partner
+```
+
+**Skema penyimpanan di DB aplikasi partner (saran kolom di tabel users / tabel relasi):**
+
+| Kolom | Isi | Contoh |
+|---|---|---|
+| `iklanku_user_id` | `data.user.id` dari register/login | `128` |
+| `iklanku_password_enc` | password acak 32+ char, **terenkripsi** (bukan plain, bukan hash satu arah — harus bisa dibaca balik untuk login ulang) | `enc:...` |
+| `iklanku_token` | `data.token` terakhir | `12\|Abc...` |
+| `iklanku_expires_at` | `data.expires_at` terakhir | `2026-12-21T03:47:25+07:00` |
+| `iklanku_partner_ref_prefix` | (opsional) prefix `partner_ref` per user, mis. `PTR-<id>-` | `PTR-77-` |
+**Contoh implementasi — Node.js (server partner):**
+
+```js
+const crypto = require('crypto');
+const BASE = 'https://iklanin.eraciptadigital.com/api/v1';
+
+async function iklanku(path, body) {
+  const r = await fetch(BASE + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  return { status: r.status, json: await r.json() };
+}
+
+// Dipanggil sekali saat user partner terdaftar / pertama buka fitur iklan.
+async function provisionIklanku(user) {
+  if (user.iklanku_token && new Date(user.iklanku_expires_at) > new Date(Date.now() + 864e5)) return user;
+  if (!user.iklanku_password_enc) {
+    user.iklanku_password_enc = encrypt(crypto.randomBytes(32).toString('hex')); // simpan terenkripsi
+  }
+  const pw = decrypt(user.iklanku_password_enc);
+  let r = await iklanku('/auth/register', { name: user.name, email: user.email, password: pw, password_confirmation: pw, no_wa: user.phone });
+  if (r.status === 422) r = await iklanku('/auth/login', { email: user.email, password: pw }); // email taken → login diam-diam
+  if (!r.json.data?.token) throw new Error('Provisioning IklanKu gagal: ' + JSON.stringify(r.json).slice(0, 200));
+  user.iklanku_user_id = r.json.data.user.id;
+  user.iklanku_token = r.json.data.token;
+  user.iklanku_expires_at = r.json.data.expires_at;
+  await user.save();
+  return user;
+}
+
+// Wrapper request dengan refresh otomatis (tanpa campur tangan user).
+async function iklankuApi(user, path, opts = {}) {
+  user = await provisionIklanku(user);
+  let res = await fetch(BASE + path, { ...opts, headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + user.iklanku_token, ...(opts.headers || {}) } });
+  if (res.status === 401 && !opts._retried) {
+    user.iklanku_token = null;
+    user = await provisionIklanku(user);
+    return iklankuApi(user, path, { ...opts, _retried: true });
+  }
+  return res.json();
+}
+```
+
+**Contoh implementasi — PHP/Laravel (server partner):**
+
+```php
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+class IklankuService
+{
+    const BASE = 'https://iklanin.eraciptadigital.com/api/v1';
+
+    // Diam-diam daftarkan user partner ke IklanKu (sekali saja per user).
+    public static function provision($user): void
+    {
+        if ($user->iklanku_token && now()->lt(Carbon\Carbon::parse($user->iklanku_expires_at)->subDay())) return;
+        if (! $user->iklanku_password_enc) {
+            $user->iklanku_password_enc = encrypt(Str::random(48));
+            $user->save();
+        }
+        $pw = decrypt($user->iklanku_password_enc);
+        $r = Http::acceptJson()->post(self::BASE.'/auth/register', [
+            'name' => $user->name, 'email' => $user->email,
+            'password' => $pw, 'password_confirmation' => $pw, 'no_wa' => $user->phone ?? null,
+        ]);
+        if ($r->status() === 422) { // email taken → login diam-diam
+            $r = Http::acceptJson()->post(self::BASE.'/auth/login', ['email' => $user->email, 'password' => $pw]);
+        }
+        $r->throw();
+        $user->iklanku_user_id = $r['data']['user']['id'];
+        $user->iklanku_token = $r['data']['token'];
+        $user->iklanku_expires_at = $r['data']['expires_at'];
+        $user->save();
+    }
+
+    public static function api($user, string $method, string $path, array $data = [])
+    {
+        self::provision($user->fresh());
+        $res = Http::acceptJson()->withToken($user->iklanku_token)->$method(self::BASE.$path, $data);
+        if ($res->status() === 401) { // token mati → login ulang sekali → ulangi
+            $user->iklanku_token = null; $user->save();
+            self::provision($user->fresh());
+            $res = Http::acceptJson()->withToken($user->fresh()->iklanku_token)->$method(self::BASE.$path, $data);
+        }
+        return $res;
+    }
+}
+```
+
+**Edge case yang harus dihandle tim partner:**
+
+| Kasus | Penanganan |
+|---|---|
+| User ganti email di aplikasi partner | Perlakukan sebagai akun IklanKu baru (provision ulang) ATAU kunci email sejak awal |
+| User hapus akun di partner | Akun IklanKu tetap ada (riwayat utuh untuk audit); opsional: panggil `POST /auth/logout` + hapus kredensial di DB partner |
+| `422 email taken` tapi password acak tidak cocok | Email dipakai di luar provisioning → jangan timpa; eskalasi ke admin IklanKu |
+| Register kena 429 (10x/mnt) | Provisioning massal (import user) harus antre ≤10/mnt; user baru per-user tidak akan kena |
+| Token/kredensial bocor | User tidak tahu passwordnya → cukup generate ulang: hapus token via `logout` + provision ulang dengan password acak baru |
+| Butuh bukti user sudah setuju | Tampilkan 1 baris persetujuan di form pendaftaran partner ("akun iklan otomatis dibuatkan"), bukan form kredensial baru |
+
 ---
 
 ## 6. Lokasi (Publik)
@@ -284,7 +442,7 @@ Daftar lokasi tayang yang aktif (`status = 1`), beserta jumlah board aktif.
 | `per_page` | 15 | 1–100 |
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 curl "$BASE/lokasi?q=helvetia&per_page=5" -H 'Accept: application/json'
 ```
 
@@ -310,7 +468,7 @@ curl "$BASE/lokasi?q=helvetia&per_page=5" -H 'Accept: application/json'
 Detail satu lokasi + daftar board aktif di dalamnya (termasuk foto & harga harian).
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 curl $BASE/lokasi/2 -H 'Accept: application/json'
 ```
 
@@ -325,7 +483,7 @@ curl $BASE/lokasi/2 -H 'Accept: application/json'
     "boards": [
       { "id": 3, "name": "Videotron Depan", "kode": "BRD-003",
         "harga_per_hari": 150000, "price_per_day": 150000, "is_online": true,
-        "photos": [{ "id": 7, "url": "https://iklanqu.forumrektorptkin2026.com/storage/boards/abc.jpg" }] }
+        "photos": [{ "id": 7, "url": "https://iklanin.eraciptadigital.com/storage/boards/abc.jpg" }] }
     ]
   }
 }
@@ -347,7 +505,7 @@ Katalog board/videotron aktif + **biaya sewa harian** (`harga_per_hari` = `price
 | `per_page` | 1–100, default 15 |
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 curl "$BASE/boards?lokasi_id=2&per_page=10" -H 'Accept: application/json'
 ```
 
@@ -362,7 +520,7 @@ curl "$BASE/boards?lokasi_id=2&per_page=10" -H 'Accept: application/json'
       "harga_per_hari": 150000, "price_per_day": 150000,
       "is_online": true, "player_state": "online",
       "lokasi": { "id": 2, "nama": "Candu Kuphi", "alamat": "...", "link_maps": "..." },
-      "photos": [{ "id": 7, "url": "https://iklanqu.forumrektorptkin2026.com/storage/boards/abc.jpg" }]
+      "photos": [{ "id": 7, "url": "https://iklanin.eraciptadigital.com/storage/boards/abc.jpg" }]
     }
   ],
   "meta": { "current_page": 1, "per_page": 10, "total": 1, "last_page": 1 }
@@ -376,7 +534,7 @@ curl "$BASE/boards?lokasi_id=2&per_page=10" -H 'Accept: application/json'
 Sama seperti di atas + `bookings` (jadwal campaign **berbayar** yang masih/future berjalan di board ini).
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 curl $BASE/boards/3 -H 'Accept: application/json'
 ```
 
@@ -407,7 +565,7 @@ Rumus: `estimated_cost = harga_per_hari × hari (inklusif)`.
 | `end_date` | Ya | `YYYY-MM-DD`, ≥ `start_date` |
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 curl "$BASE/boards/3/availability?start_date=2026-12-01&end_date=2026-12-07" -H 'Accept: application/json'
 ```
 
@@ -454,7 +612,7 @@ Rumus: `grand_total = board_total + web_price`, dengan `web_price` = harga tayan
 ```
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 # Bundle board + web
 curl -X POST $BASE/pricing/estimate \
   -H 'Content-Type: application/json' -H 'Accept: application/json' \
@@ -499,7 +657,7 @@ List iklan milik user (terbaru dulu), lengkap dengan rincian bundle, jadwal, boa
 | `per_page` | 1–100, default 15 |
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 curl "$BASE/iklan?status=pending&per_page=10" \
   -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json'
 ```
@@ -513,7 +671,7 @@ curl "$BASE/iklan?status=pending&per_page=10" \
     {
       "id": 12, "name": "Promo Bundle Akhir Tahun", "description": "Diskon besar",
       "media": "campaigns/123_iklan.mp4",
-      "media_url": "https://iklanqu.forumrektorptkin2026.com/storage/campaigns/123_iklan.mp4",
+      "media_url": "https://iklanin.eraciptadigital.com/storage/campaigns/123_iklan.mp4",
       "channels": ["board", "web"],
       "board_price": 1050000, "web_price": 250000,
       "total_price": 1300000, "grand_total": 1300000,
@@ -552,7 +710,7 @@ Rumus harga: `total_price (grand_total) = board_price + web_price`, dengan
 Server otomatis: hitung rincian harga, simpan jadwal board (bila ada), buat invoice `INV-XXXXXXXXXX`, dan generate `snap_token` Midtrans.
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 # Bundle: tayang di board + web partner
 curl -X POST $BASE/iklan \
   -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json' \
@@ -607,7 +765,7 @@ Gagal (contoh slot bentrok) -> `422 {"success":false,"message":"Board Videotron 
 Detail satu iklan milik user: rincian bundle, jadwal, board, semua pembayaran.
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 curl $BASE/iklan/12 -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json'
 ```
 
@@ -619,7 +777,7 @@ Bukan milik user -> `404 {"success":false,"message":"Iklan tidak ditemukan"}`.
 **Status verifikasi iklan + timeline.** Satu status berlaku untuk board + web sekaligus.
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 curl $BASE/iklan/12/verifikasi -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json'
 ```
 
@@ -649,7 +807,7 @@ Aplikasi partner dianjurkan polling endpoint ini lalu ikut menayangkan/menurunka
 Ringkasan impresi tayang board (diakumulasi dari laporan player: `play_count` + `people_count`).
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 curl $BASE/iklan/12/stats -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json'
 ```
 
@@ -676,7 +834,7 @@ untuk bagi hasil ke partner.
 | `per_page` | 1–100, default 15 |
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 curl "$BASE/payments?status=paid&per_page=10" \
   -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json'
 ```
@@ -706,7 +864,7 @@ curl "$BASE/payments?status=paid&per_page=10" \
 Detail satu pembayaran berdasarkan nomor invoice + `snap_token` (untuk lanjutkan bayar).
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 curl $BASE/payments/INV-ABC123 \
   -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json'
 ```
@@ -733,7 +891,7 @@ Invoice bukan milik user -> `404 {"success":false,"message":"Pembayaran tidak di
 Generate **ulang** `snap_token` Midtrans untuk campaign yang masih `pending` (misal token lama kedaluwarsa ±1 jam / gagal saat create).
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 curl -X POST $BASE/iklan/12/pay \
   -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json'
 ```
@@ -760,7 +918,7 @@ Sudah lunas -> `422 {"success":false,"message":"Campaign sudah dibayar"}`.
 | Client key | `MIDTRANS_CLIENT_KEY` di `.env` IklanKu | dipakai Snap JS di aplikasi partner (`https://app.sandbox.midtrans.com/snap/snap.js`) |
 | Env | `MIDTRANS_IS_PRODUCTION=false` | semua transaksi = simulasi sandbox |
 | Notification URL | `MIDTRANS_NOTIFICATION_URL` di `.env` IklanKu | diteruskan ke Midtrans via `appendNotifUrl` setiap `Snap::getSnapToken` (web, `POST /iklan`, `POST /iklan/{id}/pay`) — harus sama dengan URL yang terdaftar di dashboard Sandbox Midtrans: `Settings → Configuration → Payment Notification URL` |
-| Endpoint callback | `POST https://iklanqu.forumrektorptkin2026.com/api/midtrans/callback` (di luar prefix v1, rate-limit 60x/mnt) | hanya dipanggil Midtrans (server-to-server), **bukan oleh aplikasi partner**; verifikasi signature SHA512 `order_id+status_code+gross_amount+serverKey` |
+| Endpoint callback | `POST https://iklanin.eraciptadigital.com/api/midtrans/callback` (di luar prefix v1, rate-limit 60x/mnt) | hanya dipanggil Midtrans (server-to-server), **bukan oleh aplikasi partner**; verifikasi signature SHA512 `order_id+status_code+gross_amount+serverKey` |
 | Finish redirect web | `/dashboard/riwayat` | setelah bayar di Snap, user web diarahkan ke riwayat (bukan callback notifikasi) |
 
 **Cara test bayar sandbox (sudah diverifikasi end-to-end 21 Nov 2026):**
@@ -861,7 +1019,7 @@ Tips:
 ## 13. Contoh End-to-End (curl, hosting)
 
 ```bash
-BASE=https://iklanqu.forumrektorptkin2026.com/api/v1
+BASE=https://iklanin.eraciptadigital.com/api/v1
 
 # 1. Register (sekali saja)
 curl -X POST $BASE/auth/register -H 'Content-Type: application/json' -H 'Accept: application/json' \
@@ -899,7 +1057,7 @@ curl -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json' $BASE/iklan
 Setara JavaScript (fetch) untuk aplikasi partner:
 
 ```js
-const BASE = 'https://iklanqu.forumrektorptkin2026.com/api/v1';
+const BASE = 'https://iklanin.eraciptadigital.com/api/v1';
 let token = null, expiresAt = null;
 
 async function login(email, password) {
@@ -943,9 +1101,9 @@ console.log(est.data.grand_total); // 1300000 (contoh)
 
 | Item | Nilai |
 |---|---|
-| Base URL production | `https://iklanqu.forumrektorptkin2026.com/api/v1` |
+| Base URL production | `https://iklanin.eraciptadigital.com/api/v1` |
 | Base URL lokal | `http://localhost:8000/api/v1` |
-| Callback Midtrans | `POST https://iklanqu.forumrektorptkin2026.com/api/midtrans/callback` (server-to-server, bukan oleh partner) |
+| Callback Midtrans | `POST https://iklanin.eraciptadigital.com/api/midtrans/callback` (server-to-server, bukan oleh partner) |
 | Snap JS sandbox | `https://app.sandbox.midtrans.com/snap/snap.js` |
 | Snap JS production | `https://app.midtrans.com/snap/snap.js` |
 
@@ -953,11 +1111,11 @@ Variabel `.env` IklanKu yang relevan:
 
 | Key | Contoh | Keterangan |
 |---|---|---|
-| `APP_URL` | `https://iklanqu.forumrektorptkin2026.com` | dipakai untuk `media_url`, `gambar_url`, callback |
+| `APP_URL` | `https://iklanin.eraciptadigital.com` | dipakai untuk `media_url`, `gambar_url`, callback |
 | `MIDTRANS_SERVER_KEY` | `SB-Mid-server-xxx` | dari dashboard Midtrans (sandbox saat ini) |
 | `MIDTRANS_CLIENT_KEY` | `SB-Mid-client-xxx` | dipakai Snap JS di aplikasi partner |
 | `MIDTRANS_IS_PRODUCTION` | `false` | `false` = sandbox, `true` = production (lihat 10.4) |
-| `MIDTRANS_NOTIFICATION_URL` | `https://iklanqu.forumrektorptkin2026.com/api/midtrans/callback` | webhook Midtrans; diteruskan via `appendNotifUrl`; harus sama dengan di dashboard Midtrans (lihat 10.4) |
+| `MIDTRANS_NOTIFICATION_URL` | `https://iklanin.eraciptadigital.com/api/midtrans/callback` | webhook Midtrans; diteruskan via `appendNotifUrl`; harus sama dengan di dashboard Midtrans (lihat 10.4) |
 | `SANCTUM_EXPIRATION` | `43200` | **masa berlaku token (menit)** = 30 hari; default 43200 bila tidak diisi |
 
 ### B. Skema harga bundle (keputusan)
@@ -990,3 +1148,137 @@ Variabel `.env` IklanKu yang relevan:
 - Keamanan web — `app/Http/Middleware/EnsureRole.php` (`role:admin,verifikator`) membatasi halaman/aksi admin; `UserController@update` validasi role + tolak ubah diri sendiri; `VerifikasiIklanController@verifikasi` wajib `paid`.
 - Test: `tests/Feature/SecurityRoleTest.php` (8 test, 43 assertions).
 - Token kedaluwarsa disaring Sanctum Guard (`expires_at` per-token); bersihkan berkala: `php artisan sanctum:prune-expired --hours=24`.
+
+---
+
+## 15. Jalur Partner Prepaid (server-to-server, tanpa Midtrans IklanKu)
+
+> Jalur khusus partner tepercaya yang sudah menagih di Midtrans milik partner.
+> Iklan dicatat langsung `paid`, `snap_token = null`, `is_active = false`,
+> `verification_status = menunggu_verifikasi_admin`. Verifikasi admin tetap wajib.
+> Base URL: `{APP_URL}/api/partner/v1`. Auth: HMAC-SHA256 + nonce + timestamp.
+
+### 15.1 Autentikasi signature
+
+Header wajib tiap request:
+
+| Header | Isi |
+|---|---|
+| `X-Partner-Key` | `kode` partner, mis. `marketplace-uinsu` |
+| `X-Partner-Timestamp` | unix timestamp detik, toleransi 300 detik |
+| `X-Partner-Nonce` | UUID v4 unik per request |
+| `X-Partner-Signature` | hex HMAC-SHA256 |
+
+Rumus kanonik (urutan wajib sama):
+
+```
+string_ke_sign = METHOD + "\n"
+               + PATH + "\n"
+               + TIMESTAMP + "\n"
+               + NONCE + "\n"
+               + SHA256_HEX(RAW_BODY)
+```
+
+`PATH` = path lengkap tanpa query, mis. `/api/partner/v1/iklan`.
+Untuk `GET` tanpa body, `RAW_BODY = ""`.
+Untuk `multipart/form-data`, gunakan body mentah yang dikirim.
+Di test/implementasi Laravel, bila framework mengubah body multipart,
+server juga menerima hash `""` atau hash JSON field non-file (tanpa file).
+
+Contoh signer PHP:
+
+```php
+function signPartnerRequest(string $method, string $path, string $rawBody, int $timestamp, string $nonce, string $secret): string
+{
+    $payload = strtoupper($method) . "\n"
+        . $path . "\n"
+        . $timestamp . "\n"
+        . $nonce . "\n"
+        . hash('sha256', $rawBody);
+    return hash_hmac('sha256', $payload, $secret);
+}
+$ts = time();
+$nonce = (string) Str::uuid();
+$signature = signPartnerRequest('POST', '/api/partner/v1/iklan', $rawBody, $ts, $nonce, $secret);
+```
+
+Contoh curl JSON (buat `raw.json` dulu):
+
+```bash
+PBASE=https://iklanin.eraciptadigital.com/api/partner/v1
+TS=$(date +%s); NONCE=$(cat /proc/sys/kernel/random/uuid 2>/dev/null || uuidgen)
+BODY=$(cat raw.json)
+SIG=$(php -r '$m="POST"; $p="/api/partner/v1/iklan"; $b=file_get_contents("php://stdin"); parse_str(getenv("Q"), $q); echo hash_hmac("sha256", strtoupper($m)."\n".$p."\n".getenv("TS")."\n".getenv("NONCE")."\n".hash("sha256", $b), getenv("SECRET"));' <<< "$BODY")
+curl -X POST $PBASE/iklan -H 'Content-Type: application/json' -H 'Accept: application/json' \
+  -H "X-Partner-Key: marketplace-uinsu" -H "X-Partner-Timestamp: $TS" -H "X-Partner-Nonce: $NONCE" -H "X-Partner-Signature: $SIG" \
+  -d "$BODY"
+```
+
+### 15.2 Endpoint prepaid
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| POST | `/api/partner/v1/iklan` | Buat iklan prepaid (idempotent) |
+| GET | `/api/partner/v1/iklan/{partner_ref}` | Cek status |
+| POST | `/api/partner/v1/iklan/{partner_ref}/batal` | Batalkan sebelum tayang |
+| GET | `/api/partner/v1/settlements?periode=YYYY-MM` | Daftar faktur |
+| GET | `/api/partner/v1/settlements/{invoice_number}` | Detail faktur |
+| POST | `/api/partner/v1/settlements/{invoice_number}/bukti-bayar` | Unggah bukti (multipart) |
+| GET | `/api/partner/v1/ping` | Health check signature |
+
+`{invoice_number}` mengandung slash, mis. `SETTLE/marketplace-uinsu/202611/0001`.
+Gunakan URL-encode (`%2F`) atau biarkan slash, server menerima keduanya.
+
+Contoh respons create `201` (baru) atau `200` (`replayed: true`):
+
+```json
+{
+  "success": true,
+  "message": "Iklan partner tercatat lunas, menunggu verifikasi admin",
+  "data": {
+    "campaign": { "id": 41, "partner_ref": "MKP-1a2b3c4d", "board_price": 1050000, "web_price": 250000, "total_price": 1300000, "payment_status": "paid", "is_active": false, "verification_status": "menunggu_verifikasi_admin" },
+    "payment": { "invoice_number": "INV-PTR-000041", "amount": 1300000, "status": "paid", "snap_token": null },
+    "settlement": { "periode": "2026-12", "board_price_terutang": 1050000 },
+    "replayed": false
+  }
+}
+```
+
+Kode error penting: `partner_unknown` 401, `timestamp_expired` 401,
+`nonce_reused` 409, `signature_invalid` 401, `declare_paid_disabled` 403,
+`ip_not_allowed` 403, `amount_mismatch` 422 (+`expected_total`),
+`slot_conflict` 422, `partner_ref_conflict` 409, `sudah_tayang` 422,
+`daily_limit_exceeded` 422, `nominal_tidak_sesuai` 422, `sudah_dibayar` 409.
+
+### 15.3 Webhook keluar (IklanKu ke marketplace)
+
+Header: `X-Partner-Event`, `X-Partner-Timestamp`, `X-Partner-Signature`.
+Rumus signature webhook: `POST + "\\n" + event + "\\n" + event_id + "\\n" + timestamp + "\\n" + sha256(body)`.
+Event: `iklan.dibuat`, `iklan.terverifikasi`, `iklan.ditolak`,
+`iklan.dibatalkan`, `iklan.selesai`, `settlement.ditagih`,
+`settlement.jatuh_tempo`, `settlement.dibayar`. Retry 5x (1, 5, 15, 60, 180 menit).
+Marketplace wajib idempotent berdasarkan `event_id`.
+
+### 15.4 Settlement bulanan (runbook)
+
+| Waktu | Aksi | Pelaksana |
+|---|---|---|
+| Tanggal 1, 01:00 | `settlements:generate` membuat faktur bulan lalu, status `terbuka` lalu `ditagih`, email + webhook `settlement.ditagih` | Sistem |
+| Tanggal 1, 08:00 | Admin memeriksa daftar faktur, memastikan total cocok | Admin Keuangan IklanKu |
+| H-3, H, H+3 | `settlements:remind` mengirim pengingat ke `email_kontak` dan webhook `settlement.jatuh_tempo` | Sistem |
+| Setelah transfer | Marketplace mengunggah bukti bayar, status `menunggu_verifikasi_bayar` | Admin Marketplace |
+| Verifikasi | Admin IklanKu mencocokkan nominal dan mutasi, menandai `dibayar`, webhook `settlement.dibayar` | Admin Keuangan IklanKu |
+| Lewat jatuh tempo | Badge menunggak, eskalasi, opsi nonaktifkan partner manual | Admin IklanKu |
+
+Perintah:
+
+```bash
+php artisan settlements:generate --periode=2026-11 --dry-run
+php artisan settlements:generate --periode=2026-11
+php artisan settlements:remind
+php artisan db:seed --class=PartnerSeeder
+```
+
+Rekonsiliasi: total `board_price` faktur harus sama dengan jumlah
+`board_price` campaign partner `paid` di periode itu. `web_price` hanya info.
+Faktur `ditagih`/`dibayar` tidak diubah otomatis, selisih dicatat di `catatan`.

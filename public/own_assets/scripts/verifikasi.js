@@ -138,3 +138,31 @@ $(document).on('click', '.btn-lihat-media', function () {
     $('#mediaModal').modal('show');
 
 });
+$(document).on('click', '.btn-tolak', function () {
+    const button = $(this);
+    const id = button.data('id');
+    Swal.fire({
+        title: 'Tolak Iklan?',
+        text: 'Tulis alasan penolakan untuk partner',
+        icon: 'warning',
+        input: 'textarea',
+        inputPlaceholder: 'Alasan penolakan...',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Tolak',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#d33',
+        inputValidator: (v) => !v ? 'Alasan wajib diisi' : undefined
+    }).then((result) => {
+        if (!result.isConfirmed) return;
+        $.ajax({
+            url: `/verifikasi/${id}/tolak`,
+            type: 'POST',
+            data: { _token: $('meta[name="csrf-token"]').attr('content'), reason: result.value },
+            success: function (res) {
+                if (res.success) { Swal.fire({ icon: 'success', title: 'Berhasil', text: res.message, timer: 1800, showConfirmButton: false }); $(`#row-${id}`).remove(); }
+                else Swal.fire({ icon: 'error', title: 'Gagal', text: res.message });
+            },
+            error: function (xhr) { Swal.fire({ icon: 'error', title: 'Gagal', text: (xhr.responseJSON && xhr.responseJSON.message) || 'Server gagal memproses permintaan' }); }
+        });
+    });
+});

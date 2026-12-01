@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\PartnerAdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\ClientController;
@@ -83,6 +84,21 @@ Route::middleware(['auth', 'role:admin,verifikator'])->group(function () {
 
     Route::get('/verifikasi', [VerifikasiIklanController::class, 'index']);
     Route::post('/verifikasi/{id}', [VerifikasiIklanController::class, 'verifikasi']);
+    Route::post('/verifikasi/{id}/tolak', [VerifikasiIklanController::class, 'tolak']);
+
+    Route::get('/partner', [PartnerAdminController::class, 'partners']);
+    Route::post('/partner/store', [PartnerAdminController::class, 'storePartner']);
+    Route::post('/partner/update', [PartnerAdminController::class, 'updatePartner']);
+    Route::post('/partner/toggle', [PartnerAdminController::class, 'togglePartner']);
+    Route::post('/partner/rotate', [PartnerAdminController::class, 'rotatePartner']);
+
+    Route::get('/settlements', [PartnerAdminController::class, 'settlements']);
+    Route::get('/settlements/{id}', [PartnerAdminController::class, 'settlementDetail']);
+    Route::get('/settlements/{id}/pdf', [PartnerAdminController::class, 'settlementPdf']);
+    Route::get('/settlements/export/csv', [PartnerAdminController::class, 'settlementCsv']);
+    Route::post('/settlements/generate', [PartnerAdminController::class, 'settlementGenerate']);
+    Route::post('/settlements/{id}/resend', [PartnerAdminController::class, 'settlementResend']);
+    Route::post('/settlements/{id}/verify', [PartnerAdminController::class, 'verifySettlement']);
 
     Route::get('/user', [UserController::class, 'index']);
     Route::post('/user/store', [UserController::class, 'store']);

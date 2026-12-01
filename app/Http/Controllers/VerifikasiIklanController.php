@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\KampanyeIklan;
+use App\Services\Partner\PartnerWebhookDispatcher;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class VerifikasiIklanController extends Controller
 {
@@ -37,7 +39,7 @@ class VerifikasiIklanController extends Controller
         }
     }
 
-    public function verifikasi($id)
+    public function verifikasi(Request $request, $id)
     {
         try {
 
@@ -55,6 +57,22 @@ class VerifikasiIklanController extends Controller
                 'is_active' => true
             ]);
 
+            if (($campaign->source ?? 'midtrans') === 'partner' && $campaign->partner_id) {
+                $fresh = $campaign->fresh(['boards.lokasi', 'lokasiKampanyeIklans', 'partner']);
+                $fire = function () use ($fresh) {
+                    try {
+                        app(PartnerWebhookDispatcher::class)->dispatchCampaignEvent($fresh->partner, $fresh, 'iklan.terverifikasi');
+                    } catch (\Throwable $e) {
+                        report($e);
+                    }
+                };
+                if (DB::transactionLevel() > 0) {
+                    DB::afterCommit($fire);
+                } else {
+                    $fire();
+                }
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => 'Iklan berhasil diverifikasi'
@@ -66,5 +84,41 @@ class VerifikasiIklanController extends Controller
                 'message' => 'Terjadi kesalahan'
             ], 500);
         }
+    }
+
+    public function tolak(Request $request, $id)
+    {
+        $request->validate(['reason' => 'required|string|max:500']);
+
+        $campaign = KampanyeIklan::findOrFail($id);
+
+        if ($campaign->is_active) {
+            return response()->json(['success' => false, 'message' => 'Iklan sudah tayang'], 422);
+        }
+
+        $campaign->update(['payment_status' => 'failed']);
+        $payment = $campaign->payments()->latest()->first();
+        if ($payment) {
+            $payment->update(['status' => 'failed']);
+        }
+
+        if (($campaign->source ?? 'midtrans') === 'partner' && $campaign->partner_id) {
+            $fresh = $campaign->fresh(['boards.lokasi', 'lokasiKampanyeIklans', 'partner']);
+            $reason = (string) $request->input('reason');
+            $fire = function () use ($fresh, $reason) {
+                try {
+                    app(PartnerWebhookDispatcher::class)->dispatchCampaignEvent($fresh->partner, $fresh, 'iklan.ditolak', $reason);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            };
+            if (DB::transactionLevel() > 0) {
+                DB::afterCommit($fire);
+            } else {
+                $fire();
+            }
+        }
+
+        return response()->json(['success' => true, 'message' => 'Iklan ditolak']);
     }
 }
